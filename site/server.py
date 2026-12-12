@@ -535,10 +535,36 @@ class CafeHandler(BaseHTTPRequestHandler):
 # ==========================================
 
 if __name__ == "__main__":
-    server = ThreadingHTTPServer(("0.0.0.0", PORT), CafeHandler)
+    import errno
+    import os
+    from urllib.request import urlopen
+
+    codespace = os.environ.get("CODESPACE_NAME")
+    forwarding_domain = os.environ.get("GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN", "app.github.dev")
+    site_url = (
+        f"https://{codespace}-{PORT}.{forwarding_domain}/login.html"
+        if codespace else f"http://localhost:{PORT}/login.html"
+    )
+    try:
+        server = ThreadingHTTPServer(("0.0.0.0", PORT), CafeHandler)
+    except OSError as error:
+        if error.errno != errno.EADDRINUSE:
+            raise
+        same_app = False
+        try:
+            expected = (SITE_FOLDER / "login.html").read_bytes()
+            with urlopen(f"http://127.0.0.1:{PORT}/login.html", timeout=2) as response:
+                same_app = response.status == 200 and response.read(len(expected) + 1) == expected
+        except OSError:
+            pass
+        if same_app:
+            print(f"BIT server is already running on port {PORT}.")
+            print(f"Open the existing site: {site_url}")
+            raise SystemExit(0)
+        raise SystemExit(f"Port {PORT} is occupied by another application. Check the Ports tab.")
 
     print(f"BIT server is running on port {PORT}")
-    print("Open the HTTPS address from the Codespaces Ports tab.")
+    print(f"Open site: {site_url}")
     print("Press Ctrl+C to stop.")
 
     try:

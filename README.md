@@ -27,3 +27,5 @@ The three personal student accounts have not been created.
 The app code is based on onolaifer-bit/bit-infra, branch 03-users-v2,
 commit d96c2e3ece4c412376b45c69d793d3984da20bc7.
 site/lab_users.json supplies the missing demo-user configuration.
+
+Running `python3 -u site/server.py` while the BIT server is already active now prints the existing site URL and exits successfully, without starting a duplicate server. A different application occupying the port is reported separately.
